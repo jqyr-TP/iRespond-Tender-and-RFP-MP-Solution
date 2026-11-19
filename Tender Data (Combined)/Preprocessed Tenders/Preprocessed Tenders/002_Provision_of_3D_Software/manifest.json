@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "package": "002_Provision of 3D Software",
+    "files": 1,
+    "words": 14325,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [
+      "instructions",
+      "evaluation",
+      "requirements"
+    ],
+    "refs_mentioned": 5,
+    "refs_unresolved": []
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "002_2DST000ETQ26000044 - Provision of 3D CAD Software with Simulation.docx",
+      "role": "combined",
+      "type": ".docx",
+      "pages": null,
+      "words": 14302,
+      "scanned_suspect": false
+    }
+  ]
+}
