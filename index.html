@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOSHŌ DIGITAL | iRespond Tender AI Platform</title>
+    <style>
+        :root {
+            --hosho-red: #D9230F;
+            --hosho-red-hover: #b81b0a;
+            --hosho-black: #0D0D11;
+            --hosho-slate-bg: #FAFAFC;
+            --hosho-card-bg: #FFFFFF;
+            --hosho-border: #E4E4EB;
+            --hosho-text-main: #18181B;
+            --hosho-text-muted: #71717A;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-stack);
+            background-color: var(--hosho-slate-bg);
+            color: var(--hosho-text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top Header Navigation */
+        header {
+            background-color: var(--hosho-black);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--hosho-red);
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .brand-logo span.red-accent {
+            color: var(--hosho-red);
+        }
+
+        .badge-program {
+            background-color: rgba(217, 35, 15, 0.15);
+            border: 1px solid var(--hosho-red);
+            color: #FF6B5B;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* Main App Layout */
+        .app-container {
+            max-width: 1400px;
+            margin: 32px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+
+        /* Sidebar / Controls Panel */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--hosho-card-bg);
+            border: 1px solid var(--hosho-border);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--hosho-text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Uploader Area */
+        .upload-dropzone {
+            border: 2px dashed var(--hosho-border);
+            background: var(--hosho-slate-bg);
+            padding: 24px 16px;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .upload-dropzone:hover {
+            border-color: var(--hosho-red);
+            background: #FFF5F4;
+        }
+
+        .btn-primary {
+            background-color: var(--hosho-red);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--hosho-red-hover);
+        }
+
+        /* Main Content Workbench */
+        .workbench {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .banner-status {
+            background: #111116;
+            color: white;
+            padding: 20px 24px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--hosho-red);
+        }
+
+        .banner-status h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .banner-status p {
+            color: #A1A1AA;
+            font-size: 0.875rem;
+        }
+
+        /* Split Screen Grid */
+        .split-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* Data Tables / Matrix */
+        .req-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        .req-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--hosho-slate-bg);
+            border-bottom: 1px solid var(--hosho-border);
+            color: var(--hosho-text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        .req-table td {
+            padding: 16px 12px;
+            border-bottom: 1px solid var(--hosho-border);
+            color: var(--hosho-text-muted);
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Output Editor Area */
+        .editor-box {
+            width: 100%;
+            height: 380px;
+            border: 1px solid var(--hosho-border);
+            border-radius: 6px;
+            padding: 14px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            background: var(--hosho-slate-bg);
+            color: var(--hosho-text-muted);
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Banner -->
+    <header>
+        <div class="brand-logo">
+            <span>HOSHŌ <span class="red-accent">DIGITAL</span></span>
+            <span style="color: #52525B; font-weight: 400;">|</span>
+            <span style="font-size: 0.9rem; color: #D4D4D8;">iRespond Platform</span>
+        </div>
+        <div class="badge-program">Active</div>
+    </header>
+
+    <!-- Main Application UI -->
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation & Controls -->
+        <div class="sidebar">
+            <div class="card">
+                <div class="card-title">1. Document Ingestion</div>
+                <div class="upload-dropzone">
+                    <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--hosho-text-main);">Drop Tender PDF Here</p>
+                    <p style="font-size: 0.75rem; color: var(--hosho-text-muted); margin-bottom: 12px;">Supports RFP, ITT & GeBIZ specs</p>
+                    <input type="file" id="pdfUpload" style="display: none;">
+                    <button class="btn-primary" onclick="document.getElementById('pdfUpload').click()">Browse Files</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Project Particulars</div>
+                <div style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px; color: var(--hosho-text-muted);">
+                    <div><strong>Target Window:</strong> 14 Days (GeBIZ)</div>
+                    <div><strong>Commissioning Company:</strong> NParks </div>
+                    <div><strong>Contact Information:</strong> Issac</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="workbench">
+            
+            <div class="banner-status">
+                <div>
+                    <h2>Tender Evaluation Dashboard</h2>
+                    <p>Automated Extraction, Requirement Verification & Response Draft Generation</p>
+                </div>
+                <span style="background: rgba(255,255,255,0.1); border: 1px solid #3F3F46; color: #D4D4D8; padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;">Awaiting Document Upload</span>
+            </div>
+
+            <!-- Split Panel for Analysis and AI Output -->
+            <div class="split-grid">
+                
+                <!-- Left: Extracted Requirement Matrix (Empty State) -->
+                <div class="card">
+                    <div class="card-title">2. Compliance & Requirements</div>
+                    <table class="req-table">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">Clause / Requirement</th>
+                                <th style="text-align: left;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="2">No tender document uploaded yet. Upload a PDF to parse requirements.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Right: Generated Response Preview (Empty State) -->
+                <div class="card">
+                    <div class="card-title">3. AI Response Generator</div>
+                    <textarea class="editor-box" placeholder="AI-generated proposal response draft will appear here after document extraction and analysis..." readonly></textarea>
+                    <button class="btn-primary" style="margin-top: 12px; opacity: 0.5; cursor: not-allowed;" disabled>Export Draft (.docx)</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
