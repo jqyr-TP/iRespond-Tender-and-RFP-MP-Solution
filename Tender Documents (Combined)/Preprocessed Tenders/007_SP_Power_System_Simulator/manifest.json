@@ -1,0 +1,89 @@
+{
+  "summary": {
+    "package": "007_SP Power System Simulator",
+    "files": 8,
+    "words": 17968,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [],
+    "refs_mentioned": 3,
+    "refs_unresolved": [
+      "Part 1",
+      "Schedule 1"
+    ]
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "1 SPO-REQ-2026-006367-EEE Cover Letter for Virtual Power Simulator_Proc.docx",
+      "role": "cover",
+      "type": ".docx",
+      "pages": null,
+      "words": 95,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D02",
+      "file": "2 SPO-REQ-2026-006367-EEE Submission Information.docx",
+      "role": "instructions",
+      "type": ".docx",
+      "pages": null,
+      "words": 193,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D03",
+      "file": "5 SPO-REQ-2026-006367-EEE INSTRUCTIONS FOR TENDERS 1 Jan 2026 for Virtual Power Simulator_Proc.docx",
+      "role": "instructions",
+      "type": ".docx",
+      "pages": null,
+      "words": 3933,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D04",
+      "file": "4 SPO-REQ-2026-006367-EEE Evaluation Criteria for Virtual Power Simulator v1_2_Proc.docx",
+      "role": "evaluation",
+      "type": ".docx",
+      "pages": null,
+      "words": 390,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D05",
+      "file": "3 SPO-REQ-2026-006367-EEE Requirement Specifications Virtual Power Simulator v1_2_Proc.docx",
+      "role": "requirements",
+      "type": ".docx",
+      "pages": null,
+      "words": 2336,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D06",
+      "file": "7 SPO-REQ-2026-006367-EEE Form of Tender for Virtual System Simulator.docx",
+      "role": "form",
+      "type": ".docx",
+      "pages": null,
+      "words": 330,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D07",
+      "file": "8 SPO-REQ-2026-006367-EEE Annex A - Track Record Template for Virtual Power Simulator v1_2_Proc.docx",
+      "role": "form",
+      "type": ".docx",
+      "pages": null,
+      "words": 166,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D08",
+      "file": "6 SPO-REQ-2026-006367-EEE CONDITIONS OF CONTRACT FOR TENDER LITE 1 Jan 2026_Proc.docx",
+      "role": "legal",
+      "type": ".docx",
+      "pages": null,
+      "words": 10388,
+      "scanned_suspect": false
+    }
+  ]
+}

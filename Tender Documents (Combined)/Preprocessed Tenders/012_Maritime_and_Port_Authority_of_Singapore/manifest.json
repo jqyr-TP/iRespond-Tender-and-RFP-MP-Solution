@@ -1,0 +1,29 @@
+{
+  "summary": {
+    "package": "012_Maritime and Port Authority of Singapore",
+    "files": 1,
+    "words": 19699,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [
+      "instructions",
+      "evaluation",
+      "requirements"
+    ],
+    "refs_mentioned": 3,
+    "refs_unresolved": [
+      "Part 1"
+    ]
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "Tender Document (INC2600802-049-2026).pdf",
+      "role": "combined",
+      "type": ".pdf",
+      "pages": 58,
+      "words": 19566,
+      "scanned_suspect": false
+    }
+  ]
+}

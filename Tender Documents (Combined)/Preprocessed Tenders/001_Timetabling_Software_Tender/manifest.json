@@ -1,0 +1,34 @@
+{
+  "summary": {
+    "package": "001_Timetabling Software Tender",
+    "files": 2,
+    "words": 10859,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [
+      "evaluation"
+    ],
+    "refs_mentioned": 4,
+    "refs_unresolved": []
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "001_Instructions and Conditions of Contract for Quotations (003).pdf",
+      "role": "instructions",
+      "type": ".pdf",
+      "pages": 33,
+      "words": 9827,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D02",
+      "file": "001_Requirement Specification_Timetabling Software.pdf",
+      "role": "requirements",
+      "type": ".pdf",
+      "pages": 6,
+      "words": 929,
+      "scanned_suspect": false
+    }
+  ]
+}

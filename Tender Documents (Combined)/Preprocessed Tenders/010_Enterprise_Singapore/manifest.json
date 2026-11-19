@@ -1,0 +1,46 @@
+{
+  "summary": {
+    "package": "010_Enterprise Singapore",
+    "files": 3,
+    "words": 9193,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [
+      "instructions",
+      "evaluation"
+    ],
+    "refs_mentioned": 4,
+    "refs_unresolved": [
+      "Annex 3"
+    ]
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "Cover Letter.pdf",
+      "role": "cover",
+      "type": ".pdf",
+      "pages": 1,
+      "words": 278,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D02",
+      "file": "Requirement Specifications.docx",
+      "role": "requirements",
+      "type": ".docx",
+      "pages": null,
+      "words": 2454,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D03",
+      "file": "Conditions of Contract.pdf",
+      "role": "legal",
+      "type": ".pdf",
+      "pages": 18,
+      "words": 6394,
+      "scanned_suspect": false
+    }
+  ]
+}

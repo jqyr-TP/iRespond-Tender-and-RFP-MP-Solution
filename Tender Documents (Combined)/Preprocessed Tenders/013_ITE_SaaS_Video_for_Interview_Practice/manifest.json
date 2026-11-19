@@ -1,0 +1,77 @@
+{
+  "summary": {
+    "package": "013_ITE SaaS Video for Interview Practice",
+    "files": 7,
+    "words": 16383,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [],
+    "refs_mentioned": 13,
+    "refs_unresolved": []
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "ITE000ETT26000040  ITE_Part 0_Cover Letter.docx",
+      "role": "cover",
+      "type": ".docx",
+      "pages": null,
+      "words": 293,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D02",
+      "file": "ETT26000040 Part 1A Instructions for Tenders and Part 1B Conditions of Contract for Tender Lite.docx",
+      "role": "instructions",
+      "type": ".docx",
+      "pages": null,
+      "words": 12381,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D03",
+      "file": "ITE000ETT26000040  ITE_Part 1C_Evaluation Criteria.docx",
+      "role": "evaluation",
+      "type": ".docx",
+      "pages": null,
+      "words": 396,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D04",
+      "file": "ITE000ETT26000040  ITE_Part 2_Requirement Specifications.docx",
+      "role": "requirements",
+      "type": ".docx",
+      "pages": null,
+      "words": 2147,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D05",
+      "file": "ITE000ETT26000040  ITE_Part 3A_Form of Tender.docx",
+      "role": "form",
+      "type": ".docx",
+      "pages": null,
+      "words": 339,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D06",
+      "file": "ITE000ETT26000040  ITE_Part 3B_Particular of Tenderer.docx",
+      "role": "form",
+      "type": ".docx",
+      "pages": null,
+      "words": 200,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D07",
+      "file": "ITE000ETT26000040  ITE_Templates for Annex A - D.docx",
+      "role": "form",
+      "type": ".docx",
+      "pages": null,
+      "words": 525,
+      "scanned_suspect": false
+    }
+  ]
+}

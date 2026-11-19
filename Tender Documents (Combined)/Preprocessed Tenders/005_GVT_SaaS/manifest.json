@@ -1,0 +1,149 @@
+{
+  "summary": {
+    "package": "005_GVT SaaS",
+    "files": 15,
+    "words": 77292,
+    "scanned_suspects": [],
+    "legacy_doc_files": [],
+    "roles_missing": [],
+    "refs_mentioned": 19,
+    "refs_unresolved": []
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "GVT(T)23008A(I) Cover Letter.pdf",
+      "role": "cover",
+      "type": ".pdf",
+      "pages": 3,
+      "words": 475,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D02",
+      "file": "GVT(T)23008A(I) - Part 1 Section A Instructions to Tenderers.pdf",
+      "role": "instructions",
+      "type": ".pdf",
+      "pages": 20,
+      "words": 6244,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D03",
+      "file": "GVT(T)23008A(I) - Part 3 Guidelines for Tenderers.pdf",
+      "role": "instructions",
+      "type": ".pdf",
+      "pages": 15,
+      "words": 2350,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D04",
+      "file": "GVT(T)23008A(I) - Part 4 Evaluation Criteria.pdf",
+      "role": "evaluation",
+      "type": ".pdf",
+      "pages": 7,
+      "words": 1044,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D05",
+      "file": "GVT(T)23008A(I) - Part 2A General Requirements.pdf",
+      "role": "requirements",
+      "type": ".pdf",
+      "pages": 10,
+      "words": 1936,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D06",
+      "file": "GVT(T)23008A(I) - Part 2B Business and Licensing Requirements.pdf",
+      "role": "requirements",
+      "type": ".pdf",
+      "pages": 10,
+      "words": 1798,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D07",
+      "file": "GVT(T)23008A(I) - Part 2C Technical Requirements.pdf",
+      "role": "requirements",
+      "type": ".pdf",
+      "pages": 5,
+      "words": 462,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D08",
+      "file": "GVT(T)23008A(I) - Part 2D Cybersecurity Requirements.pdf",
+      "role": "requirements",
+      "type": ".pdf",
+      "pages": 14,
+      "words": 3014,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D09",
+      "file": "GVT(T)23008A(I) - Part 2E Non-Technical Requirements.pdf",
+      "role": "requirements",
+      "type": ".pdf",
+      "pages": 7,
+      "words": 753,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D10",
+      "file": "GVT(T)23008A(I) - FORM OF TENDER.pdf",
+      "role": "form",
+      "type": ".pdf",
+      "pages": 1,
+      "words": 495,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D11",
+      "file": "GVT(T)23008A(I) - Part 3 Annex I - Statement of Compliance.xlsx",
+      "role": "form",
+      "type": ".xlsx",
+      "pages": null,
+      "words": 11107,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D12",
+      "file": "GVT(T)23008A(I) - Part 3 Annex II - Tenderer Information.xlsx",
+      "role": "form",
+      "type": ".xlsx",
+      "pages": null,
+      "words": 1152,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D13",
+      "file": "GVT(T)23008A(I) - Part 3 Annex III - Price Schedule.xlsx",
+      "role": "price",
+      "type": ".xlsx",
+      "pages": null,
+      "words": 1214,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D14",
+      "file": "GVT(T)23008A(I) - Part 1 Section B Annex I PO COC.pdf",
+      "role": "legal",
+      "type": ".pdf",
+      "pages": 63,
+      "words": 21781,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D15",
+      "file": "GVT(T)23008A(I) - Part 1 Section B Master COC.pdf",
+      "role": "legal",
+      "type": ".pdf",
+      "pages": 65,
+      "words": 22811,
+      "scanned_suspect": false
+    }
+  ]
+}

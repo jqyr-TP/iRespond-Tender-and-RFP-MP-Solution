@@ -1,0 +1,79 @@
+{
+  "summary": {
+    "package": "006_NYP 3D Digital Twin Model",
+    "files": 7,
+    "words": 16329,
+    "scanned_suspects": [],
+    "legacy_doc_files": [
+      "Part 6 - Documents for Quotation Submission.doc"
+    ],
+    "roles_missing": [],
+    "refs_mentioned": 6,
+    "refs_unresolved": []
+  },
+  "documents": [
+    {
+      "doc_id": "D01",
+      "file": "Part 1 - Covering Letter.docx",
+      "role": "cover",
+      "type": ".docx",
+      "pages": null,
+      "words": 201,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D02",
+      "file": "Part 2 - Instructions for Quotations.docx",
+      "role": "instructions",
+      "type": ".docx",
+      "pages": null,
+      "words": 2832,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D03",
+      "file": "Part 5 - Evaluation Criteria.docx",
+      "role": "evaluation",
+      "type": ".docx",
+      "pages": null,
+      "words": 84,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D04",
+      "file": "Part 4 - Requirement Specifications.docx",
+      "role": "requirements",
+      "type": ".docx",
+      "pages": null,
+      "words": 2412,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D05",
+      "file": "Part 6 - Documents for Quotation Submission.doc",
+      "role": "form",
+      "type": ".doc",
+      "pages": null,
+      "words": 0,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D06",
+      "file": "Part 3 - Conditions of Contract.docx",
+      "role": "legal",
+      "type": ".docx",
+      "pages": null,
+      "words": 6973,
+      "scanned_suspect": false
+    },
+    {
+      "doc_id": "D07",
+      "file": "List of QnAs.xlsx",
+      "role": "qna",
+      "type": ".xlsx",
+      "pages": null,
+      "words": 3735,
+      "scanned_suspect": false
+    }
+  ]
+}
