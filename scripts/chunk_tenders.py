@@ -16,9 +16,13 @@ What changed in v4 (from the 19 Nov retrieval checks)
   5. Citations for Word/Excel: every chunk gets a `location` (p.2 / section "3.2 Eligibility" /
      sheet "Price", rows 12-40).  Row numbers need the optional [[ROW n]] markers from preprocess_tenders.py.
   6. Direct matches vs added context are kept apart (kind = match | context), also in `--json` output.
+  7. Text cleaning (`clean_text`): garbled characters (U+FFFD), emoji, private-use bullets, control and invisible
+     characters are fixed or removed when master.md is read.  Placeholder text ("INTENTIONALLY LEFT BLANK",
+     "Click here to enter text.") is KEPT in the stored text but left out of the search index, so it cannot
+     match a query or distort ranking.  Extra placeholder patterns can go in placeholders.txt next to the DB.
 
 Usage
-    python chunk_tenders.py build  "<Preprocessed Output folder>"  tenders.db [--furniture furniture.txt]
+    python chunk_tenders.py build  "<Preprocessed Output folder>"  tenders.db [--furniture furniture.txt] [--placeholders placeholders.txt]
     python chunk_tenders.py stats  tenders.db
     python chunk_tenders.py audit  tenders.db [--tender 009]
     python chunk_tenders.py docs   tenders.db [--tender 009]
@@ -30,7 +34,7 @@ Usage
 
 No extra packages needed (built-in sqlite3 with FTS5).  Rebuild the DB with `build` after upgrading.
 """
-import argparse, csv, glob, hashlib, json, os, re, sqlite3, sys
+import argparse, csv, glob, hashlib, json, os, re, sqlite3, sys, unicodedata
 from collections import Counter, defaultdict
 
 DOC_RE = re.compile(r'^\[\[DOC (D\d+) \| role=(\w+) \| file="(.*)"\]\]\s*$')
@@ -87,6 +91,122 @@ def is_noise(line):
 
 def is_table_row(line):
     return line.lstrip().startswith("|")
+
+
+# ================================================================= text cleaning
+CLEAN_STATS = Counter()
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_LIGATURES = {"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl",
+              "\ufb05": "st", "\ufb06": "st"}
+# punctuation made consistent (also helps later quote-matching against the source); bullets become "-";
+# tick / cross marks become words so a compliance matrix does not silently lose its meaning
+_MAP = {}
+for _k in "\u2018\u2019\u201a\u201b\u2032":
+    _MAP[ord(_k)] = "'"
+for _k in "\u201c\u201d\u201e\u201f\u2033":
+    _MAP[ord(_k)] = '"'
+for _k in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212":
+    _MAP[ord(_k)] = "-"
+_MAP[0x2026] = "..."
+for _k in "\u2022\u2023\u25e6\u2043\u2219\u25cf\u25cb\u25aa\u25ab\u25a0\u25a1\u27a2\u27a4":
+    _MAP[ord(_k)] = "-"
+for _k in "\u2713\u2714\u2705\u2611":
+    _MAP[ord(_k)] = "[tick]"
+for _k in "\u2717\u2718\u2612\u274c":
+    _MAP[ord(_k)] = "[cross]"
+for _k in "\u2028\u2029":
+    _MAP[ord(_k)] = " "
+KEEP_SYMBOLS = set("\u00b0\u00a9\u00ae\u2122")          # degree, copyright, registered, trademark
+
+
+def _fix_replacement_chars(s, stats):
+    """U+FFFD is what a PDF reader leaves for a glyph it could not decode - in tenders almost always a curly
+    quote, apostrophe or dash.  Guess it from the neighbours; anything unclear is removed."""
+    n0 = s.count("\ufffd")
+    s = re.sub(r"(?<=[A-Za-z])\ufffd(?=[a-z])", "'", s)                 # don\ufffdt, Authority\ufffds
+    s = re.sub(r"(?<=\d)\ufffd(?=\d)", "-", s)                          # 2024\ufffd2025
+    # a matched pair on one line becomes a pair of quotes; a single unmatched one is just removed
+    s = re.sub(r"(?<![\w\ufffd])\ufffd(?=\w)([^\ufffd\n]{1,120}?)(?<=[\w.,;:)\]])\ufffd(?![\w\ufffd])",
+               r'"\1"', s)
+    s = re.sub(r"(?<=\S)\ufffd+(?=\S)", " ", s)
+    left = s.count("\ufffd")
+    s = s.replace("\ufffd", "")
+    stats["garbled chars fixed from context"] += n0 - left
+    stats["garbled chars removed"] += left
+    return s
+
+
+def clean_text(s, stats=None):
+    """Return s without garbled or non-text characters.  Letters, digits, punctuation, currency and maths
+    symbols are kept (accents and non-Latin scripts too).  Fixed/removed: U+FFFD, emoji and dingbats,
+    box-drawing and other symbols, private-use bullets (-> '-' at line start), control and invisible
+    characters, ligatures (fi -> fi), odd spaces.  Safe to call repeatedly."""
+    if not s:
+        return s
+    st = CLEAN_STATS if stats is None else stats
+    if s.isascii() and not _CTRL_RE.search(s):
+        return s.replace("\t", " ") if "\t" in s else s
+    s = unicodedata.normalize("NFC", s)
+    for k, v in _LIGATURES.items():
+        if k in s:
+            s = s.replace(k, v)
+    s = s.translate(_MAP)
+    if "\ufffd" in s:
+        s = _fix_replacement_chars(s, st)
+    out, line_start, removed = [], True, False
+    for ch in s:
+        o, cat = ord(ch), unicodedata.category(ch)
+        if ch == "\n":
+            out.append(ch); line_start = True; removed = False
+        elif ch == "\t" or cat == "Zs":
+            if not (removed and out and out[-1] == " "):          # no double space where something was removed
+                out.append(" ")
+        elif cat[0] in "LMN" and not (0xFE00 <= o <= 0xFE0F or 0xE0100 <= o <= 0xE01EF or o == 0x20E3):
+            out.append(ch); line_start = False; removed = False
+        elif cat[0] == "P" or cat in ("Sm", "Sc") or (cat == "Sk" and o < 128) or ch in KEEP_SYMBOLS:
+            out.append(ch); line_start = False; removed = False
+        elif cat == "Co" and line_start:                          # Wingdings/Symbol bullet at the start of a line
+            out.append("-"); line_start = False; st["private-use bullets -> '-'"] += 1
+        elif cat == "Co":
+            st["private-use characters removed"] += 1; removed = True
+        elif cat in ("Cc", "Cf", "Cs", "Cn", "Zl", "Zp") or 0xFE00 <= o <= 0xFE0F or o == 0x20E3:
+            st["control/invisible characters removed"] += 1
+        else:
+            st["emoji/symbols removed"] += 1; removed = True
+    return "".join(out)
+
+
+# ================================================================= placeholder text
+# Kept in the stored text, left out of the search index and the word counts used for ranking.
+PLACEHOLDER_PATTERNS = [
+    r"(?:this\s+page\s+(?:is\s+)?)?intentionally\s+(?:left\s+)?blank\.?",
+    r"click\s+(?:or\s+tap\s+)?(?:here\s+)?to\s+enter\s+(?:text|a\s+date|date|a\s+number|number)\.?",
+    r"choose\s+an\s+item\.?",
+    r"_{3,}",
+]
+PLACEHOLDER_RE = re.compile("|".join(f"(?:{p})" for p in PLACEHOLDER_PATTERNS), re.I)
+
+
+def load_placeholders(path):
+    """placeholders.txt: one regex per line (case-insensitive), # = comment.  Added to the built-in list."""
+    global PLACEHOLDER_RE
+    pats = list(PLACEHOLDER_PATTERNS)
+    extra = 0
+    if path and os.path.exists(path):
+        for raw in open(path, encoding="utf-8-sig"):
+            t = raw.strip()
+            if t and not t.startswith("#"):
+                pats.append(t); extra += 1
+    PLACEHOLDER_RE = re.compile("|".join(f"(?:{p})" for p in pats), re.I)
+    return extra
+
+
+def strip_placeholders(s):
+    return re.sub(r"\s+", " ", PLACEHOLDER_RE.sub(" ", s)).strip()
+
+
+def content_len(s):
+    return len(strip_placeholders(s).split()) if PLACEHOLDER_RE.search(s) else len(s.split())
 
 
 def norm_words(s):
@@ -206,7 +326,7 @@ def chunk_document(lines):
     def flush():
         nonlocal buf, words, p0, p1, r0, r1
         text = "\n".join(buf).strip()
-        if text and len(text.split()) >= 5:
+        if text:                                       # tiny chunks are merged later, never discarded
             yield {"text": text, "page_start": p0, "page_end": p1, "heading": heading, "words": len(text.split()),
                    "sheet": sheet0, "row_start": r0, "row_end": r1}
         buf, words, p0, p1, r0, r1 = [], 0, None, None, None, None
@@ -230,7 +350,7 @@ def chunk_document(lines):
             table_head.append(line.rstrip())
         head_words = sum(len(h.split()) for h in table_head)
         head = table_head if (head_words <= HEAD_MAX_WORDS and table_head) else []
-        kind = None if table else heading_kind(s)
+        kind = None if (table or not strip_placeholders(s).strip(" .:-_")) else heading_kind(s)
         if kind == "strong":
             if words >= 80:
                 yield from flush()
@@ -239,14 +359,14 @@ def chunk_document(lines):
             if words >= TARGET:
                 yield from flush()
             heading = s.strip()
-        if table and words >= MAX_WORDS and head and sum(1 for b in buf if is_table_row(b)) > len(head):
+        if table and words >= MAX_WORDS and sum(1 for b in buf if is_table_row(b)) > max(len(head), 1):
             yield from flush()                            # split a big table here ...
             buf, words, p0, p1, sheet0 = list(head), sum(len(h.split()) for h in head), page, page, sheet
         if p0 is None:
             p0, sheet0 = page, sheet
         p1 = page
         buf.append(line.rstrip())
-        words += len(s.split())
+        words += content_len(s)                          # placeholder text does not count towards chunk size
         if row is not None:
             r0 = row if r0 is None else min(r0, row)
             r1 = row if r1 is None else max(r1, row)
@@ -307,6 +427,7 @@ def parse_master(path):
                 continue
             if cur is None:
                 continue
+            line = clean_text(line)
             row = None
             m = ROW_RE.search(line)
             if m:
@@ -340,11 +461,17 @@ def make_location(c, file, idx=1, total=1):
     return f'section "{c["heading"]}"' if c["heading"] else f"part {idx} of {total}"
 
 
-def build(src, db_path, furniture=None):
-    furniture = furniture or os.path.join(os.path.dirname(os.path.abspath(db_path)), "furniture.txt")
+def build(src, db_path, furniture=None, placeholders=None):
+    here = os.path.dirname(os.path.abspath(db_path))
+    furniture = furniture or os.path.join(here, "furniture.txt")
+    placeholders = placeholders or os.path.join(here, "placeholders.txt")
     n_custom = load_furniture(furniture)
     if n_custom:
         print(f"furniture list: {n_custom} entries from {furniture}")
+    n_ph = load_placeholders(placeholders)
+    if n_ph:
+        print(f"placeholder list: {n_ph} extra patterns from {placeholders}")
+    CLEAN_STATS.clear()
     if os.path.exists(db_path):
         os.remove(db_path)
     con = sqlite3.connect(db_path)
@@ -352,7 +479,8 @@ def build(src, db_path, furniture=None):
         CREATE TABLE documents(tender_id TEXT, doc_id TEXT, role TEXT, file TEXT, words INT);
         CREATE TABLE chunks(chunk_id TEXT PRIMARY KEY, tender_id TEXT, doc_id TEXT, role TEXT, file TEXT,
                             page_start INT, page_end INT, heading TEXT, text TEXT, words INT,
-                            text_hash TEXT, dup_tenders INT DEFAULT 1, location TEXT, flags TEXT DEFAULT '');
+                            text_hash TEXT, dup_tenders INT DEFAULT 1, location TEXT, flags TEXT DEFAULT '',
+                            content_words INT, search_text TEXT);
         CREATE TABLE meta(key TEXT, value TEXT);
         INSERT INTO meta VALUES ('schema', '4');
     """)
@@ -373,13 +501,21 @@ def build(src, db_path, furniture=None):
             merged_total += merged
             for i, c in enumerate(chunks, 1):
                 cid = f"{tender_id}:{d['doc_id']}:{i:03d}"
-                flags = "toc" if toc_like(c["text"], c["heading"]) else ""
-                con.execute("INSERT INTO chunks VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?)",
+                search_text = strip_placeholders(c["text"])          # what the search index sees
+                cw = len(search_text.split())
+                flags = []
+                if toc_like(c["text"], c["heading"]):
+                    flags.append("toc")
+                if cw < c["words"] and cw < 15:
+                    flags.append("placeholder")                        # (almost) nothing but placeholder text
+                con.execute("INSERT INTO chunks(chunk_id, tender_id, doc_id, role, file, page_start, page_end, heading, "
+                            "text, words, text_hash, dup_tenders, location, flags, content_words, search_text) "
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?)",
                             (cid, tender_id, d["doc_id"], d["role"], d["file"], c["page_start"], c["page_end"],
                              c["heading"], c["text"], c["words"], norm_hash(c["text"], c["words"]),
-                             make_location(c, d["file"], i, len(chunks)), flags))
+                             make_location(c, d["file"], i, len(chunks)), " ".join(flags), cw, search_text))
                 con.execute("INSERT INTO chunks_fts(heading, text, file, chunk_id) VALUES (?,?,?,?)",
-                            (c["heading"], c["text"], d["file"], cid))
+                            (strip_placeholders(c["heading"]), search_text, d["file"], cid))
                 n += 1
         print(f"{folder[:50]:50s} done")
     con.execute("CREATE INDEX idx_hash ON chunks(text_hash)")
@@ -388,11 +524,15 @@ def build(src, db_path, furniture=None):
                 "WHERE c2.text_hash = chunks.text_hash) WHERE text_hash IS NOT NULL")
     con.commit()
     print(f"\n{n} chunks written to {db_path}  (header/footer lines removed: {dropped}; tiny/furniture chunks merged: {merged_total})")
+    if CLEAN_STATS:
+        print("text cleaning: " + "; ".join(f"{k}: {v}" for k, v in CLEAN_STATS.most_common()))
+    else:
+        print("text cleaning: nothing to fix")
 
 
 def check_schema(con):
     try:
-        con.execute("SELECT location, flags FROM chunks LIMIT 1")
+        con.execute("SELECT location, flags, content_words, search_text FROM chunks LIMIT 1")
     except sqlite3.OperationalError:
         sys.exit("This database was built by an older chunk_tenders.py. Rebuild it:  python chunk_tenders.py build <folder> <db>")
 
@@ -416,6 +556,11 @@ SYN = {w: g for g in SYN_GROUPS for w in g}
 # Each field = several CONCEPT groups (a good chunk covers most groups), exact phrases, regex patterns
 # (a time, a %, a $ amount ...), phrases that make a chunk LESS likely to be the answer, and preferred roles
 # (a bonus, not a filter).  Tune these words with `eval`.
+_MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_DATE = r"\b\d{1,2}(?:st|nd|rd|th)?\s+" + _MON + r"\s+20\d\d\b"
+_TIME = r"\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm)\b"
+_DATETIME = _DATE + r".{0,60}?" + _TIME + "|" + _TIME + r".{0,60}?" + _DATE
+
 FIELDS = {
     "deadlines": {
         "groups": [["closing", "deadline", "close", "closed", "expire", "expiry"],
@@ -423,8 +568,8 @@ FIELDS = {
                    ["submit", "submission", "submitted", "received", "latest"]],
         "phrases": ["closing date", "closing time", "closing date and time", "not later than", "no later than",
                     "specified in gebiz", "time specified in gebiz", "tender closes", "tenders close", "late tenders"],
-        "patterns": [r"\b\d{1,2}[:.]?\d{0,2}\s?(am|pm|hrs|hours)\b",
-                     r"\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d\d\b", r"\bgebiz\b"],
+        "patterns": [r"\b\d{1,2}[:.]?\d{0,2}\s?(am|pm|hrs|hours)\b", _DATE, _DATETIME, r"\bgebiz\b"],
+        "strong": [_DATETIME],
         "roles": ["cover", "instructions", "qna"]},
     "eligibility": {
         "groups": [["eligible", "eligibility", "qualify", "qualification", "qualified"],
@@ -442,6 +587,7 @@ FIELDS = {
         "phrases": ["evaluation criteria", "price quality", "weightage", "most advantageous", "lowest price",
                     "quality score", "price score"],
         "patterns": [r"\b\d{1,3}\s?%", r"\b\d{1,3}\s+marks\b", r"\bweightage\b"],
+        "strong": [r"\b\d{1,3}\s?%.{0,120}?\b\d{1,3}\s?%"],
         "roles": ["evaluation", "instructions"]},
     "mandatory": {
         "groups": [["mandatory", "compulsory", "critical"],
@@ -458,8 +604,9 @@ FIELDS = {
         "phrases": ["scope of services", "scope of work", "scope of works", "the requirement is to",
                     "requirement is to", "the scope", "project overview", "objectives of", "purpose of this"],
         "patterns": [r"\bscope of (services|work|works)\b", r"\bthe (requirement|objective|purpose) (is|of)\b"],
-        "avoid": ["describe your", "describe the tenderer", "appreciation of", "tenderer shall describe",
-                  "to be completed by", "please describe"],
+        "avoid": ["describe your", "describe the tenderer", "appreciation of", "scope of appreciation",
+                  "approach and scope of", "tenderer shall describe", "tenderers shall describe",
+                  "tenderers are to describe", "to be completed by", "please describe"],
         "roles": ["requirements", "cover"]},
     "budget": {
         "groups": [["budget", "estimated", "ceiling", "maximum", "cap"],
@@ -479,8 +626,8 @@ FIELDS = {
 }
 
 # ranking weights (tune with `eval`; `search --explain` shows every component)
-W = {"rel": 1.0, "cov": 1.5, "phrase": 0.8, "pattern": 0.5, "head": 0.4, "role": 0.35}
-PEN = {"short": 0.6, "boiler": 0.5, "toc": 0.35, "avoid": 0.6}
+W = {"rel": 1.0, "cov": 1.5, "phrase": 0.8, "pattern": 0.5, "strong": 1.0, "head": 0.4, "role": 0.35}
+PEN = {"short": 0.6, "boiler": 0.5, "toc": 0.35, "avoid": 0.6, "placeholder": 0.2}
 POOL = 60
 
 
@@ -496,11 +643,12 @@ def query_terms(q):
 
 
 def make_plan(query="", field=None):
-    plan = {"groups": [], "phrases": [], "patterns": [], "avoid": [], "roles": None}
+    plan = {"groups": [], "phrases": [], "patterns": [], "strong": [], "avoid": [], "roles": None}
     if field:
         p = FIELDS[field]
         plan.update(groups=[list(g) for g in p["groups"]], phrases=list(p["phrases"]),
-                    patterns=list(p["patterns"]), avoid=list(p.get("avoid", [])), roles=list(p["roles"]))
+                    patterns=list(p["patterns"]), strong=list(p.get("strong", [])),
+                    avoid=list(p.get("avoid", [])), roles=list(p["roles"]))
     for t in query_terms(query):                         # the user's own words become extra concepts
         plan["groups"].append(list(SYN.get(t, (t,))))
     raw = re.findall(r"[a-z0-9]+", query.lower())
@@ -527,7 +675,7 @@ def fts_match(plan):
 
 # ================================================================= search = candidates -> rerank
 COLS = ("c.chunk_id, c.tender_id, c.doc_id, c.role, c.file, c.page_start, c.page_end, c.heading, c.text, "
-        "c.words, c.dup_tenders, c.text_hash, c.location, c.flags")
+        "c.words, c.dup_tenders, c.text_hash, c.location, c.flags, c.content_words, c.search_text")
 
 
 def _candidates(con, match, tender, roles, limit):
@@ -559,7 +707,8 @@ def rerank(cands, plan, pref_roles):
     mx = max(-c["bm"] for c in cands) or 1.0
     n_groups = len(plan["groups"]) or 1
     for c in cands:
-        flat = norm_words(c["text"])
+        body = c["search_text"] or c["text"]              # placeholder text is ignored when scoring
+        flat = norm_words(body)
         toks = set(flat.split())
         hflat = norm_words(c["heading"])
         htoks = set(hflat.split())
@@ -567,19 +716,25 @@ def rerank(cands, plan, pref_roles):
         parts = {
             "rel": (-c["bm"]) / mx,
             "cov": matched / n_groups,
-            "phrase": 1.0 if any(f" {p} " in f" {flat} " for p in plan["phrases_n"] if p) else 0.0,
-            "pattern": 1.0 if any(re.search(p, c["text"], re.I) for p in plan["patterns"]) else 0.0,
+            # graded, not yes/no: two different phrases / patterns = full marks, one = half
+            "phrase": min(1.0, sum(1 for p in plan["phrases_n"] if p and f" {p} " in f" {flat} ") / 2),
+            "pattern": (min(1.0, sum(1 for p in plan["patterns"] if re.search(p, body, re.I | re.S))
+                            / min(2, len(plan["patterns"]))) if plan["patterns"] else 0.0),
+            # a chunk that STATES the answer (a real date+time, several percentages) beats one that only refers to it
+            "strong": 1.0 if any(re.search(p, body, re.I | re.S) for p in plan["strong"]) else 0.0,
             "head": 1.0 if hflat and any(word_in(w, hflat, htoks) for g in plan["groups"] for w in g) else 0.0,
             "role": 1.0 if pref_roles and c["role"] in pref_roles else 0.0,
         }
         pen, why = 1.0, []
-        if c["words"] < 40:
+        if (c["content_words"] if c["content_words"] is not None else c["words"]) < 40:
             pen *= PEN["short"]; why.append("short")
+        if "placeholder" in (c["flags"] or ""):
+            pen *= PEN["placeholder"]; why.append("placeholder")
         if (c["dup_tenders"] or 0) >= 3:
             pen *= PEN["boiler"]; why.append("boilerplate")
         if "toc" in (c["flags"] or ""):
             pen *= PEN["toc"]; why.append("toc")
-        if any(a and f" {a} " in f" {flat} " for a in plan["avoid_n"]):
+        if any(a and f" {a} " in f" {flat} {hflat} " for a in plan["avoid_n"]):
             pen *= PEN["avoid"]; why.append("avoid-phrase")
         c["score"] = sum(W[k] * v for k, v in parts.items()) * pen
         c.update(parts=parts, penalty=pen, penalty_why=why, matched=matched, n_groups=len(plan["groups"]),
@@ -674,6 +829,9 @@ def stats(con):
           "| over 600:", one("SELECT COUNT(*) FROM chunks WHERE words > 600")[0])
     print("table-of-contents chunks:", one("SELECT COUNT(*) FROM chunks WHERE flags LIKE '%toc%'")[0],
           "| boilerplate chunks (same text in 3+ tenders):", one("SELECT COUNT(*) FROM chunks WHERE dup_tenders >= 3")[0])
+    print("chunks containing placeholder text (kept, but not searchable):",
+          one("SELECT COUNT(*) FROM chunks WHERE content_words < words")[0],
+          "| placeholder-only chunks:", one("SELECT COUNT(*) FROM chunks WHERE flags LIKE '%placeholder%'")[0])
     for role, n in con.execute("SELECT role, COUNT(*) FROM chunks GROUP BY role ORDER BY 2 DESC"):
         print(f"   {role:13s}{n:6d}")
 
@@ -774,6 +932,20 @@ def cmd_audit(con, tender=None):
             if n <= 10:
                 print(f"   [{cid}] {role} {words}w | {re.sub(chr(10), ' ', text)[:90]}")
     print(f"   total: {n}")
+    print("\n== TEXT CLEANLINESS (should be empty after a rebuild) ==")
+    bad = Counter()
+    for (text,) in q(f"SELECT text FROM chunks{w}"):
+        c = clean_text(text, Counter())
+        if c != text:
+            for ch in set(text) - set(c):
+                bad[ch] += 1
+    if bad:
+        for ch, n in bad.most_common(10):
+            print(f"   U+{ord(ch):04X} {unicodedata.name(ch, 'unnamed')[:40]:40s} in {n} chunk(s)")
+    else:
+        print("   no garbled, control or emoji characters found")
+    n_ph = q(f"SELECT COUNT(*) FROM chunks WHERE content_words < words{wa}")[0][0]
+    print(f"   chunks with placeholder text (kept, excluded from search): {n_ph}")
     print("\n== TABLE-OF-CONTENTS CHUNKS ==")
     for cid, role, words, heading in q(f"SELECT chunk_id, role, words, heading FROM chunks WHERE flags LIKE '%toc%'{wa} LIMIT 8"):
         print(f"   [{cid}] {role} {words}w | {heading[:60]}")
@@ -781,7 +953,7 @@ def cmd_audit(con, tender=None):
     cnt, tenders, orig = Counter(), defaultdict(set), {}
     for tid, text in q(f"SELECT tender_id, text FROM chunks{w}"):
         for l in text.splitlines():
-            if len(l.strip()) >= 20 and not l.lstrip().startswith("|"):
+            if len(l.strip()) >= 20 and not l.lstrip().startswith("|") and not strip_placeholders(l) == "":
                 k = norm_line(l)
                 cnt[k] += 1; tenders[k].add(tid); orig.setdefault(k, l.strip())
     shown = 0
@@ -879,6 +1051,7 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); b.add_argument("src"); b.add_argument("db"); b.add_argument("--furniture")
+    b.add_argument("--placeholders")
     s = sub.add_parser("search"); s.add_argument("db"); s.add_argument("query", nargs="?", default="")
     s.add_argument("--tender"); s.add_argument("--roles"); s.add_argument("--k", type=int, default=5)
     s.add_argument("--field", choices=sorted(FIELDS)); s.add_argument("--full", action="store_true")
@@ -895,7 +1068,7 @@ def main():
     e = sub.add_parser("eval"); e.add_argument("db"); e.add_argument("gold"); e.add_argument("--k", type=int, default=5)
     a = ap.parse_args()
     if a.cmd == "build":
-        return build(a.src, a.db, a.furniture)
+        return build(a.src, a.db, a.furniture, a.placeholders)
     con = sqlite3.connect(a.db)
     con.row_factory = sqlite3.Row if a.cmd in ("search", "probe", "eval") else None
     if a.cmd == "stats":
