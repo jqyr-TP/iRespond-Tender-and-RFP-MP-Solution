@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOSHŌ DIGITAL | iRespond Tender AI Platform</title>
+    <style>
+        :root {
+            --hosho-red: #D9230F;
+            --hosho-red-hover: #b81b0a;
+            --hosho-black: #0D0D11;
+            --hosho-slate-bg: #FAFAFC;
+            --hosho-card-bg: #FFFFFF;
+            --hosho-border: #E4E4EB;
+            --hosho-text-main: #18181B;
+            --hosho-text-muted: #71717A;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* Fixed: '*' universal selector instead of '-' */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-stack);
+            background-color: var(--hosho-slate-bg);
+            color: var(--hosho-text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top Header Navigation */
+        header {
+            background-color: var(--hosho-black);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--hosho-red);
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .brand-logo span.red-accent {
+            color: var(--hosho-red);
+        }
+
+        /* Added: Right-side header controls */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge-program {
+            background-color: rgba(16, 185, 129, 0.15);
+            border: 1px solid #10B981;
+            color: #6EE7B7;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge-role {
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid #3F3F46;
+            color: #D4D4D8;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .btn-outline-light {
+            background: transparent;
+            border: 1px solid #3F3F46;
+            color: #E4E4E7;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-outline-light:hover {
+            border-color: white;
+            color: white;
+        }
+
+        .btn-admin-link {
+            background-color: rgba(217, 35, 15, 0.18);
+            border: 1px solid var(--hosho-red);
+            color: #FF6B5B;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-admin-link:hover {
+            background-color: var(--hosho-red);
+            color: white;
+        }
+
+        /* Main App Layout */
+        .app-container {
+            max-width: 1400px;
+            margin: 32px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+
+        /* Sidebar / Controls Panel */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--hosho-card-bg);
+            border: 1px solid var(--hosho-border);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--hosho-text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Uploader Area */
+        .upload-dropzone {
+            border: 2px dashed var(--hosho-border);
+            background: var(--hosho-slate-bg);
+            padding: 24px 16px;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .upload-dropzone:hover {
+            border-color: var(--hosho-red);
+            background: #FFF5F4;
+        }
+
+        .btn-primary {
+            background-color: var(--hosho-red);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            width: 100%;
+            text-transform: uppercase;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--hosho-red-hover);
+        }
+
+        /* Main Content Workbench */
+        .workbench {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .banner-status {
+            background: #111116;
+            color: white;
+            padding: 20px 24px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--hosho-red);
+        }
+
+        .banner-status h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .banner-status p {
+            color: #A1A1AA;
+            font-size: 0.875rem;
+        }
+
+        /* Split Screen Grid */
+        .split-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* Data Tables / Matrix */
+        .req-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        .req-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--hosho-slate-bg);
+            border-bottom: 1px solid var(--hosho-border);
+            color: var(--hosho-text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        .req-table td {
+            padding: 16px 12px;
+            border-bottom: 1px solid var(--hosho-border);
+            color: var(--hosho-text-muted);
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Output Editor Area */
+        .editor-box {
+            width: 100%;
+            height: 380px;
+            border: 1px solid var(--hosho-border);
+            border-radius: 6px;
+            padding: 14px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            background: var(--hosho-slate-bg);
+            color: var(--hosho-text-muted);
+            resize: vertical;
+        }
+
+        /* Prototype Role Preview Pill (for local UI testing only) */
+        .proto-switcher {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            background: var(--hosho-black);
+            color: white;
+            border: 1px solid #3F3F46;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .proto-switcher button {
+            background: #27272A;
+            color: white;
+            border: 1px solid #52525B;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Past Uploads & Document Vault */
+        .vault-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+
+        .vault-search {
+            padding: 7px 12px;
+            border: 1px solid var(--hosho-border);
+            border-radius: 4px;
+            font-size: 0.82rem;
+            background: var(--hosho-slate-bg);
+            color: var(--hosho-text-main);
+            width: 240px;
+        }
+
+        .vault-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+
+        .vault-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--hosho-slate-bg);
+            border-bottom: 1px solid var(--hosho-border);
+            color: var(--hosho-text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.74rem;
+        }
+
+        .vault-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--hosho-border);
+            vertical-align: middle;
+        }
+
+        .file-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: var(--hosho-slate-bg);
+            border: 1px solid var(--hosho-border);
+            color: var(--hosho-text-main);
+            margin: 2px 4px 2px 0;
+        }
+
+        .action-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-link-sm {
+            padding: 4px 9px;
+            border-radius: 4px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid var(--hosho-border);
+            background: var(--hosho-card-bg);
+            color: var(--hosho-text-main);
+            cursor: pointer;
+        }
+
+        .btn-link-sm:hover {
+            border-color: var(--hosho-red);
+            color: var(--hosho-red);
+        }
+
+        .btn-link-sm.primary {
+            background: #FFF5F4;
+            border-color: var(--hosho-red);
+            color: var(--hosho-red);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header Banner -->
+    <header>
+        <div class="brand-logo">
+            <span>HOSHŌ <span class="red-accent">DIGITAL</span></span>
+            <span style="color: #52525B; font-weight: 400;">|</span>
+            <span style="font-size: 0.9rem; color: #D4D4D8;">iRespond Platform</span>
+        </div>
+
+        <div class="header-actions">
+            <span class="badge-program">Active</span>
+            <span id="roleBadge" class="badge-role">Role: Admin</span>
+            <!-- Only shown when user has admin access -->
+            <a id="adminNavBtn" href="admin.html" class="btn-admin-link">Admin Console</a>
+            <a href="login.html" class="btn-outline-light">Log Out</a>
+        </div>
+    </header>
+
+    <!-- Main Application UI -->
+    <div class="app-container">
+
+        <!-- Sidebar Navigation & Controls -->
+        <div class="sidebar">
+            <div class="card">
+                <div class="card-title">1. Document Ingestion</div>
+                <div class="upload-dropzone">
+                    <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--hosho-text-main);">
+                        Drop Tender Files Here</p>
+                    <p style="font-size: 0.75rem; color: var(--hosho-text-muted); margin-bottom: 12px;">Supports
+                        multi-part PDF &amp; DOCX</p>
+                    <input type="file" id="pdfUpload" accept=".pdf,.docx" multiple style="display: none;">
+                    <button class="btn-primary" onclick="document.getElementById('pdfUpload').click()">Browse
+                        Files</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Project Particulars</div>
+                <div
+                    style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px; color: var(--hosho-text-muted);">
+                    <div><strong>Target Window:</strong> 14 Days (GeBIZ)</div>
+                    <div><strong>Commissioning Agency:</strong> NParks</div>
+                    <div><strong>Contact Information:</strong> Isaac</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="workbench">
+
+            <div class="banner-status">
+                <div>
+                    <h2>Tender Evaluation Dashboard</h2>
+                    <p>Automated Extraction, Requirement Verification &amp; Response Draft Generation</p>
+                </div>
+                <span
+                    style="background: rgba(255,255,255,0.1); border: 1px solid #3F3F46; color: #D4D4D8; padding: 6px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;">Awaiting
+                    Document Upload</span>
+            </div>
+
+            <!-- Split Panel for Analysis and AI Output -->
+            <div class="split-grid">
+
+                <!-- Left: Extracted Requirement Matrix (Empty State) -->
+                <div class="card">
+                    <div class="card-title">2. Compliance &amp; Requirements</div>
+                    <table class="req-table">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">Clause / Requirement</th>
+                                <th style="text-align: left;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="2">No tender document uploaded yet. Upload a PDF or DOCX to parse
+                                    requirements.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Right: Generated Response Preview (Empty State) -->
+                <div class="card">
+                    <div class="card-title">3. AI Response Generator</div>
+                    <textarea class="editor-box"
+                        placeholder="AI-generated proposal response draft will appear here after document extraction and analysis..."
+                        readonly></textarea>
+                    <button class="btn-primary" style="margin-top: 12px; opacity: 0.5; cursor: not-allowed;"
+                        disabled>Export Draft (.docx)</button>
+                </div>
+            </div>
+            <!-- 4. Past Uploads & Generated Copies Vault -->
+            <div class="card">
+                <div class="vault-header">
+                    <div class="card-title" style="margin-bottom: 0;">4. Past Uploads &amp; Generated Copies</div>
+                    <input type="text" id="vaultFilter" class="vault-search"
+                        placeholder="Filter by Tender No. or Agency..." onkeyup="filterVault()">
+                </div>
+
+                <table class="vault-table" id="vaultTable">
+                    <thead>
+                        <tr>
+                            <th>Tender Ref &amp; Title</th>
+                            <th>Uploaded</th>
+                            <th>Original Files</th>
+                            <th>Generated Template</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Empty state row (shown when no uploads exist yet) -->
+                        <tr id="vaultEmptyRow">
+                            <td colspan="5"
+                                style="text-align: center; color: var(--hosho-text-muted); font-style: italic; padding: 20px;">
+                                No past tender uploads stored yet. Uploaded originals and filled .docx templates will
+                                appear here.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Prototype helper to preview Admin vs Standard User view -->
+    <div class="proto-switcher">
+        <span>Preview View:</span>
+        <button type="button" onclick="setRole('admin')">Admin</button>
+        <button type="button" onclick="setRole('user')">Standard User</button>
+    </div>
+
+    <script>
+        function setRole(role) {
+            const adminBtn = document.getElementById('adminNavBtn');
+            const roleBadge = document.getElementById('roleBadge');
+            if (role === 'admin') {
+                adminBtn.style.display = 'inline-block';
+                roleBadge.textContent = 'Role: Admin';
+            } else {
+                adminBtn.style.display = 'none';
+                roleBadge.textContent = 'Role: Editor';
+            }
+        }
+        function filterVault() {
+            const query = document.getElementById('vaultFilter').value.toLowerCase();
+            const rows = document.querySelectorAll('#vaultTable tbody tr');
+            rows.forEach(row => {
+                if (row.id === 'vaultEmptyRow') return;
+                row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+            });
+        }
+    </script>
+
+</body>
+
+</html>
