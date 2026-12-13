@@ -626,9 +626,31 @@ FIELDS = {
 }
 
 # ranking weights (tune with `eval`; `search --explain` shows every component)
-W = {"rel": 1.0, "cov": 1.5, "phrase": 0.8, "pattern": 0.5, "strong": 1.0, "head": 0.4, "role": 0.35}
-PEN = {"short": 0.6, "boiler": 0.5, "toc": 0.35, "avoid": 0.6, "placeholder": 0.2}
+W = {"rel": 1.0, "cov": 1.5, "phrase": 0.8, "pattern": 0.5, "strong": 1.0, "head": 0.4, "role": 0.35, "exact_head": 1.2}
+PEN = {"short": 0.6, "boiler": 0.5, "toc": 0.35, "avoid": 0.6, "placeholder": 0.2, "form_template": 0.4}
 POOL = 60
+
+# Form template detection patterns
+FORM_PATTERNS = [
+    r"Name of Staff\s*:",
+    r"Designation\s*:",
+    r"Citizenship\s*:",
+    r"Country of Residence\s*:",
+    r"Number of years of\s*:",
+    r"to be completed by",
+    r"please fill in",
+    r"insert your",
+]
+FORM_RE = re.compile("|".join(f"(?:{p})" for p in FORM_PATTERNS), re.I)
+
+# Forward reference patterns (chunk may be incomplete)
+FORWARD_REF_PATTERNS = [
+    r"\b(stated|shown|listed|detailed|specified|provided|outlined|described)\s+(below|in\s+the\s+table|in\s+annex|in\s+appendix)",
+    r"\bsee\s+(table|annex|appendix|section|clause)",
+    r"\brefer\s+to\s+(table|annex|appendix|section|clause)",
+    r"\bas\s+(follows|below|detailed)",
+]
+FORWARD_REF_RE = re.compile("|".join(f"(?:{p})" for p in FORWARD_REF_PATTERNS), re.I)
 
 
 def query_terms(q):
@@ -713,6 +735,16 @@ def rerank(cands, plan, pref_roles):
         hflat = norm_words(c["heading"])
         htoks = set(hflat.split())
         matched = sum(1 for g in plan["groups"] if any(word_in(w, flat, toks) for w in g))
+        
+        # Check for exact heading match with query phrases
+        exact_head_match = 0.0
+        for p in plan["phrases"]:
+            p_norm = norm_words(p)
+            if p_norm and len(p_norm.split()) >= 2:  # multi-word phrases only
+                if p_norm in hflat or hflat in p_norm:  # bidirectional substring match
+                    exact_head_match = 1.0
+                    break
+        
         parts = {
             "rel": (-c["bm"]) / mx,
             "cov": matched / n_groups,
@@ -723,6 +755,7 @@ def rerank(cands, plan, pref_roles):
             # a chunk that STATES the answer (a real date+time, several percentages) beats one that only refers to it
             "strong": 1.0 if any(re.search(p, body, re.I | re.S) for p in plan["strong"]) else 0.0,
             "head": 1.0 if hflat and any(word_in(w, hflat, htoks) for g in plan["groups"] for w in g) else 0.0,
+            "exact_head": exact_head_match,  # NEW: exact heading match bonus
             "role": 1.0 if pref_roles and c["role"] in pref_roles else 0.0,
         }
         pen, why = 1.0, []
@@ -736,15 +769,22 @@ def rerank(cands, plan, pref_roles):
             pen *= PEN["toc"]; why.append("toc")
         if any(a and f" {a} " in f" {flat} {hflat} " for a in plan["avoid_n"]):
             pen *= PEN["avoid"]; why.append("avoid-phrase")
+        # NEW: Penalize form templates
+        if FORM_RE.search(body):
+            pen *= PEN["form_template"]; why.append("form-template")
+        # NEW: Flag forward references (not a penalty, just for context expansion)
+        c["has_forward_ref"] = bool(FORWARD_REF_RE.search(body))
+        
         c["score"] = sum(W[k] * v for k, v in parts.items()) * pen
         c.update(parts=parts, penalty=pen, penalty_why=why, matched=matched, n_groups=len(plan["groups"]),
                  cov=matched / n_groups)
     return sorted(cands, key=lambda c: -c["score"])
 
 
-def search(con, query="", tender=None, roles=None, k=5, field=None):
+def search(con, query="", tender=None, roles=None, k=5, field=None, auto_expand_short=True):
     """Returns (hits, plan). roles = hard filter; field = profile whose roles are only a bonus.
-    hit['tier'] is 2 when the hit comes from a role the field profile does not prefer (shown as *)."""
+    hit['tier'] is 2 when the hit comes from a role the field profile does not prefer (shown as *).
+    auto_expand_short: if top result is <100 words with forward reference, include next chunk."""
     plan = make_plan(query, field)
     if not plan["groups"] and not plan["phrases"]:
         return [], plan
@@ -761,6 +801,23 @@ def search(con, query="", tender=None, roles=None, k=5, field=None):
         hits.append(h)
         if len(hits) >= k:
             break
+    
+    # NEW: Auto-expand short chunks with forward references
+    if auto_expand_short and hits and hits[0]["words"] < 100 and hits[0].get("has_forward_ref"):
+        next_chunk = con.execute(
+            "SELECT chunk_id, tender_id, doc_id, role, file, page_start, page_end, heading, text, words, "
+            "location, text_hash FROM chunks WHERE tender_id = ? AND doc_id = ? AND chunk_id > ? "
+            "ORDER BY chunk_id LIMIT 1",
+            (hits[0]["tender_id"], hits[0]["doc_id"], hits[0]["chunk_id"])
+        ).fetchone()
+        if next_chunk:
+            expanded = dict(next_chunk)
+            expanded["kind"] = "auto_expansion"
+            expanded["why"] = "short chunk with forward reference"
+            expanded["tier"] = hits[0]["tier"]
+            # Insert right after the first hit
+            hits.insert(1, expanded)
+    
     return hits, plan
 
 
@@ -854,12 +911,16 @@ def cmd_show(con, tender, roles, chars):
 
 
 def print_hit(i, h, plan, full, chars, explain):
-    marks = ("  (boilerplate)" if "boilerplate" in h["penalty_why"] else "") + \
-            ("  (table-of-contents)" if "toc" in h["penalty_why"] else "")
-    print(f"#{i} [{h['chunk_id']}]{'*' if h['tier'] == 2 else ''} match {h['matched']}/{h['n_groups']} "
-          f"score={h['score']:.2f} role={h['role']} loc={loc(h)} file={h['file'][:40]}{marks}")
+    marks = ("  (boilerplate)" if "boilerplate" in h.get("penalty_why", []) else "") + \
+            ("  (table-of-contents)" if "toc" in h.get("penalty_why", []) else "") + \
+            ("  (form-template)" if "form-template" in h.get("penalty_why", []) else "") + \
+            ("  [auto-expanded]" if h.get("kind") == "auto_expansion" else "")
+    score_str = f"score={h['score']:.2f} " if "score" in h else ""
+    match_str = f"match {h['matched']}/{h['n_groups']} " if "matched" in h else ""
+    print(f"#{i} [{h['chunk_id']}]{'*' if h.get('tier') == 2 else ''} {match_str}"
+          f"{score_str}role={h['role']} loc={loc(h)} file={h['file'][:40]}{marks}")
     print(f"   heading: {h['heading'][:80]}")
-    if explain:
+    if explain and "parts" in h:
         p = h["parts"]
         print("   explain: " + " ".join(f"{k}={v:.2f}" for k, v in p.items()) +
               f" penalty={h['penalty']:.2f}{' (' + ','.join(h['penalty_why']) + ')' if h['penalty_why'] else ''}")
