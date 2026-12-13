@@ -1,0 +1,18 @@
+# iRespond Proposal Generation System - Dependencies
+
+# Core Framework
+Flask==3.0.0
+Flask-CORS==4.0.0
+
+# HTTP Client for Ollama
+requests==2.31.0
+
+# Document Processing
+python-docx==1.1.0
+openpyxl==3.1.2
+
+# Database (built-in with Python, but listing for clarity)
+# sqlite3 is built-in
+
+# Utility
+python-dotenv==1.0.0
